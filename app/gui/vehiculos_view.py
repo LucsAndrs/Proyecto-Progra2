@@ -70,6 +70,7 @@ class VehiculosView(ttk.Frame):
             style="Accion.TButton"
         ).pack(side="left")
 
+
     def _registrar(self):
         patente = self.patente.get().strip().upper()
         contacto = self.contacto.get().strip()
@@ -100,17 +101,43 @@ class VehiculosView(ttk.Frame):
             )
             return
 
-        self.patente.set(patente)
-        self.contacto.set(contacto)
+        if self.servicio is None:
+            messagebox.showerror(
+                "Error de conexión",
+                "No se ha conectado el servicio de estacionamiento.",
+                parent=self
+            )
+            return
 
-        # El guardado se conectará con el servicio en otra etapa.
-        messagebox.showinfo(
-            "Validación correcta",
-            "Los datos son válidos.\n"
-            "El vehículo todavía no se ha guardado: "
-            "falta conectar el servicio de registro.",
-            parent=self
-        )
+        try:
+            vehiculo = self.servicio.registrar_vehiculo(
+                patente,
+                contacto
+            )
+
+            messagebox.showinfo(
+                "Registro exitoso",
+                f"Vehículo registrado correctamente.\n\n"
+                f"Patente: {vehiculo.patente}\n"
+                f"Contacto: {vehiculo.contacto}",
+                parent=self
+            )
+
+            self._limpiar()
+
+        except ValueError as error:
+            messagebox.showerror(
+                "No se pudo registrar",
+                str(error),
+                parent=self
+            )
+
+        except Exception as error:
+            messagebox.showerror(
+                "Error inesperado",
+                f"Ocurrió un problema al guardar el vehículo:\n{error}",
+                parent=self
+            )
 
     def _limpiar(self):
         self.patente.set("")

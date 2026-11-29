@@ -10,8 +10,11 @@ class Vehiculo:
 
     @contacto.setter
     def contacto(self, contacto):
-        if not len(contacto) == 9 or contacto.strip():
-            raise ValueError("Número de contacto inválido")
+        if not isinstance(contacto, str):
+            raise ValueError("El teléfono debe contener exactamente 9 dígitos.")
+        contacto = contacto.strip()
+        if len(contacto) != 9 or not (contacto.isascii() and contacto.isdigit()):
+            raise ValueError("El teléfono debe contener exactamente 9 dígitos.")
         self.__contacto = contacto
 
     @property
@@ -20,9 +23,9 @@ class Vehiculo:
 
     @patente.setter
     def patente(self, patente):
-        if not len(patente) == 6 or patente.strip():
-            raise ValueError("La patente debe tener 6 caracteres")
+        if not isinstance(patente, str) or not patente.strip():
+            raise ValueError("La patente es obligatoria.")
+        patente = patente.strip().upper()
+        if len(patente) != 6 or not patente.isalnum():
+            raise ValueError("La patente debe tener 6 caracteres alfanuméricos.")
         self.__patente = patente
-    
-
-    
