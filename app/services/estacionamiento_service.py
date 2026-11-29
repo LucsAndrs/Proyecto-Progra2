@@ -18,6 +18,46 @@ class EstacionamientoService:
         self.estadias = EstadiaRepository(session)
         self.suscripciones = SuscripcionRepository(session)
         self.pagos = PagoRepository(session)
+    def registrar_vehiculo(self, patente: str, contacto: str):
+        try:
+            patente = patente.strip().upper()
+            contacto = contacto.strip()
+
+            if not patente:
+                raise ValueError("La patente es obligatoria.")
+
+            if len(patente) != 6 or not patente.isalnum():
+                raise ValueError(
+                    "La patente debe tener 6 caracteres alfanuméricos."
+                )
+
+            if len(contacto) != 9 or not (
+                contacto.isascii() and contacto.isdigit()
+            ):
+                raise ValueError(
+                    "El teléfono debe contener exactamente 9 dígitos."
+                )
+
+            existente = self.vehiculos.obtener_por_patente(patente)
+
+            if existente is not None:
+                raise ValueError(
+                    "Ya existe un vehículo registrado con esa patente."
+                )
+
+            vehiculo = self.vehiculos.guardar(
+                patente=patente,
+                contacto=contacto
+            )
+
+            self.session.commit()
+
+            return vehiculo
+
+        except Exception:
+            self.session.rollback()
+            raise
+
 
     def registrar_entrada(
         self,

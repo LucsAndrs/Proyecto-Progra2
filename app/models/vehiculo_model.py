@@ -1,3 +1,4 @@
+
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,7 +21,13 @@ class Vehiculo(Base):
         index=True
     )
 
-    # Relaciones con las estadías y suscripciones
+    # El contacto puede ser NULL para conservar registros antiguos.
+    contacto: Mapped[str | None] = mapped_column(
+        String(9),
+        nullable=True
+    )
+
+    # Relaciones con las estadías y suscripciones.
     estadias: Mapped[list["Estadia"]] = relationship(
         back_populates="vehiculo"
     )
@@ -30,4 +37,8 @@ class Vehiculo(Base):
     )
 
     def __repr__(self):
-        return f"Vehiculo(id={self.id}, patente='{self.patente}')"
+        return (
+            f"Vehiculo(id={self.id}, "
+            f"patente='{self.patente}', "
+            f"contacto='{self.contacto}')"
+        )

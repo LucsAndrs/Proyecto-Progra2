@@ -189,3 +189,51 @@ def test_rollback_si_falla_el_pago(session):
     assert activa is not None
     assert activa.id == estadia.id
     assert activa.fecha_salida is None
+
+def test_registrar_vehiculo_con_contacto(session):
+    servicio = EstacionamientoService(session)
+
+    vehiculo = servicio.registrar_vehiculo(
+        "ABC123",
+        "912345678"
+    )
+
+    assert vehiculo.id is not None
+    assert vehiculo.patente == "ABC123"
+    assert vehiculo.contacto == "912345678"
+
+
+def test_rechazar_contacto_invalido(session):
+    servicio = EstacionamientoService(session)
+
+    with pytest.raises(ValueError):
+        servicio.registrar_vehiculo(
+            "ABC123",
+            "12345"
+        )
+
+
+def test_rechazar_patente_duplicada(session):
+    servicio = EstacionamientoService(session)
+
+    servicio.registrar_vehiculo(
+        "ABC123",
+        "912345678"
+    )
+
+    with pytest.raises(ValueError):
+        servicio.registrar_vehiculo(
+            "ABC123",
+            "987654321"
+        )
+
+
+def test_conservar_ceros_iniciales_del_contacto(session):
+    servicio = EstacionamientoService(session)
+
+    vehiculo = servicio.registrar_vehiculo(
+        "XYZ789",
+        "012345678"
+    )
+
+    assert vehiculo.contacto == "012345678"

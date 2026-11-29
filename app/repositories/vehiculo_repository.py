@@ -1,3 +1,4 @@
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,8 +10,16 @@ class VehiculoRepository:
     def __init__(self, session: Session):
         self.session = session
 
-    def guardar(self, patente: str) -> Vehiculo:
-        vehiculo = Vehiculo(patente=patente.upper())
+    def guardar(
+        self,
+        patente: str,
+        contacto: str | None = None
+    ) -> Vehiculo:
+
+        vehiculo = Vehiculo(
+            patente=patente.upper(),
+            contacto=contacto
+        )
 
         self.session.add(vehiculo)
         self.session.flush()
