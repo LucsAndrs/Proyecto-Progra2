@@ -1,4 +1,3 @@
-from abc import ABC
 
 class Vehiculo:
     def __init__(self, patente, contacto):
@@ -11,7 +10,7 @@ class Vehiculo:
 
     @contacto.setter
     def contacto(self, contacto):
-        if not isinstance(contacto, int) or not len(contacto) == 9:
+        if not len(contacto) == 9 or contacto.strip():
             raise ValueError("Número de contacto inválido")
         self.__contacto = contacto
 
@@ -21,7 +20,7 @@ class Vehiculo:
 
     @patente.setter
     def patente(self, patente):
-        if not len(patente) == 6:
+        if not len(patente) == 6 or patente.strip():
             raise ValueError("La patente debe tener 6 caracteres")
         self.__patente = patente
     
