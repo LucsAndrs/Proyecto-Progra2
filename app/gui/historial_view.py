@@ -1,0 +1,307 @@
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+
+class HistorialView(ttk.Frame):
+    def __init__(self, parent, servicio=None):
+        super().__init__(parent, style="Contenedor.TFrame")
+
+        self.servicio = servicio
+
+        self.patente = tk.StringVar()
+        self.modalidad = tk.StringVar(value="Todas")
+        self.estado = tk.StringVar(value="Todos")
+
+        self.contador = tk.StringVar(
+            value="Registros encontrados: sin conexión"
+        )
+
+        self._crear_interfaz()
+        self._crear_tabla()
+
+    def _crear_interfaz(self):
+        ttk.Label(
+            self,
+            text="Historial de vehículos",
+            style="Titulo.TLabel"
+        ).pack(anchor="w", padx=30, pady=(30, 10))
+
+        ttk.Label(
+            self,
+            text="Consulte los registros de ingreso y salida del estacionamiento.",
+            style="Subtitulo.TLabel"
+        ).pack(anchor="w", padx=30, pady=(0, 20))
+
+        filtros = ttk.Frame(
+            self,
+            style="Contenedor.TFrame"
+        )
+        filtros.pack(fill="x", padx=30)
+
+        ttk.Label(
+            filtros,
+            text="Patente:",
+            style="Subtitulo.TLabel"
+        ).grid(row=0, column=0, sticky="w", pady=5)
+
+        self.entrada_patente = ttk.Entry(
+            filtros,
+            textvariable=self.patente,
+            width=22
+        )
+        self.entrada_patente.grid(
+            row=1, column=0, padx=(0, 20)
+        )
+
+        ttk.Label(
+            filtros,
+            text="Modalidad:",
+            style="Subtitulo.TLabel"
+        ).grid(row=0, column=1, sticky="w", pady=5)
+
+        ttk.Combobox(
+            filtros,
+            textvariable=self.modalidad,
+            values=["Todas", "Por minuto", "Diario", "Mensual"],
+            state="readonly",
+            width=20
+        ).grid(row=1, column=1, padx=(0, 20))
+
+        ttk.Label(
+            filtros,
+            text="Estado:",
+            style="Subtitulo.TLabel"
+        ).grid(row=0, column=2, sticky="w", pady=5)
+
+        ttk.Combobox(
+            filtros,
+            textvariable=self.estado,
+            values=["Todos", "Activo", "Finalizado"],
+            state="readonly",
+            width=18
+        ).grid(row=1, column=2)
+
+        botones = ttk.Frame(
+            self,
+            style="Contenedor.TFrame"
+        )
+        botones.pack(anchor="w", padx=30, pady=20)
+
+        ttk.Button(
+            botones,
+            text="Buscar",
+            command=self._buscar,
+            style="Accion.TButton"
+        ).pack(side="left", padx=(0, 10))
+
+        ttk.Button(
+            botones,
+            text="Limpiar filtros",
+            command=self._limpiar,
+            style="Accion.TButton"
+        ).pack(side="left", padx=(0, 10))
+
+        ttk.Button(
+            botones,
+            text="Actualizar",
+            command=self.actualizar,
+            style="Accion.TButton"
+        ).pack(side="left")
+
+    def _crear_tabla(self):
+        ttk.Separator(
+            self,
+            orient="horizontal"
+        ).pack(fill="x", padx=30, pady=10)
+
+        ttk.Label(
+            self,
+            text="Registros históricos",
+            style="Subtitulo.TLabel",
+            font=("Arial", 15, "bold")
+        ).pack(anchor="w", padx=30, pady=10)
+
+        ttk.Label(
+            self,
+            textvariable=self.contador,
+            style="Subtitulo.TLabel"
+        ).pack(side="bottom", anchor="w", padx=30, pady=15)
+
+        contenedor_tabla = ttk.Frame(
+            self,
+            style="Contenedor.TFrame"
+        )
+        contenedor_tabla.pack(
+            fill="both",
+            expand=True,
+            padx=30,
+            pady=10
+        )
+
+        columnas = (
+            "patente",
+            "ingreso",
+            "salida",
+            "modalidad",
+            "estado",
+            "monto"
+        )
+
+        self.tabla = ttk.Treeview(
+            contenedor_tabla,
+            columns=columnas,
+            show="headings",
+            height=8
+        )
+
+        self.tabla.heading("patente", text="Patente")
+        self.tabla.heading("ingreso", text="Ingreso")
+        self.tabla.heading("salida", text="Salida")
+        self.tabla.heading("modalidad", text="Modalidad")
+        self.tabla.heading("estado", text="Estado")
+        self.tabla.heading("monto", text="Monto")
+
+        self.tabla.column("patente", width=90, anchor="center")
+        self.tabla.column("ingreso", width=145, anchor="center")
+        self.tabla.column("salida", width=145, anchor="center")
+        self.tabla.column("modalidad", width=100, anchor="center")
+        self.tabla.column("estado", width=90, anchor="center")
+        self.tabla.column("monto", width=90, anchor="center")
+
+        barra_vertical = ttk.Scrollbar(
+            contenedor_tabla,
+            orient="vertical",
+            command=self.tabla.yview
+        )
+
+        barra_horizontal = ttk.Scrollbar(
+            contenedor_tabla,
+            orient="horizontal",
+            command=self.tabla.xview
+        )
+
+        self.tabla.configure(
+            yscrollcommand=barra_vertical.set,
+            xscrollcommand=barra_horizontal.set
+        )
+
+        barra_horizontal.pack(side="bottom", fill="x")
+        barra_vertical.pack(side="right", fill="y")
+
+        self.tabla.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+    def _buscar(self):
+        patente = self.patente.get().strip().upper()
+
+        if patente and (
+            len(patente) > 6
+            or not patente.isascii()
+            or not patente.isalnum()
+        ):
+            messagebox.showerror(
+                "Patente inválida",
+                "Ingrese hasta 6 caracteres, solo letras y números.",
+                parent=self
+            )
+            return
+
+        if self.servicio is None:
+            messagebox.showerror(
+                "Error de conexión",
+                "No se ha conectado el servicio de estacionamiento.",
+                parent=self
+            )
+            return
+
+        self.actualizar()
+
+    def actualizar(self):
+        if self.servicio is None:
+            self.contador.set(
+                "Registros encontrados: sin conexión"
+            )
+            return
+
+        patente = self.patente.get().strip().upper()
+        modalidad = self.modalidad.get()
+        estado = self.estado.get()
+
+        try:
+            historial = self.servicio.listar_historial()
+
+            registros = []
+
+            for registro in historial:
+                if patente and patente not in registro.patente.upper():
+                    continue
+
+                if modalidad != "Todas" and (
+                    str(registro.modalidad) != modalidad
+                ):
+                    continue
+
+                if estado != "Todos" and (
+                    str(registro.estado) != estado
+                ):
+                    continue
+
+                fecha_salida = (
+                    registro.fecha_salida
+                    if registro.fecha_salida is not None
+                    else "--"
+                )
+
+                if registro.monto_total is None:
+                    monto = "--"
+                else:
+                    monto = "$" + (
+                        f"{registro.monto_total:,.0f}"
+                        .replace(",", ".")
+                    )
+
+                registros.append((
+                    registro.patente,
+                    registro.fecha_ingreso,
+                    fecha_salida,
+                    registro.modalidad,
+                    registro.estado,
+                    monto
+                ))
+
+            for fila in self.tabla.get_children():
+                self.tabla.delete(fila)
+
+            for registro in registros:
+                self.tabla.insert(
+                    "",
+                    "end",
+                    values=registro
+                )
+
+            self.contador.set(
+                f"Registros encontrados: {len(registros)}"
+            )
+
+        except Exception as error:
+            self.contador.set(
+                "No se pudo consultar el historial"
+            )
+
+            messagebox.showerror(
+                "Error al consultar historial",
+                str(error),
+                parent=self
+            )
+
+    def _limpiar(self):
+        self.patente.set("")
+        self.modalidad.set("Todas")
+        self.estado.set("Todos")
+
+        self.entrada_patente.focus_set()
+        self.actualizar()
