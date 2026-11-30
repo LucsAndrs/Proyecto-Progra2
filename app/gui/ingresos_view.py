@@ -57,7 +57,7 @@ class IngresosView(ttk.Frame):
         ttk.Combobox(
             formulario,
             textvariable=self.modalidad,
-            values=["Por minuto", "Diario", "Mensual"],
+            values=["Por minuto", "Diario"],
             state="readonly",
             width=23
         ).grid(row=1, column=1, pady=10)
@@ -201,7 +201,11 @@ class IngresosView(ttk.Frame):
 
     def _registrar(self):
         patente = self.patente.get().strip().upper()
-        modalidad = self.modalidad.get()
+        modalidades = {
+            "Por minuto": "minuto",
+            "Diario": "diaria"
+        }
+        modalidad = modalidades.get(self.modalidad.get())
 
         if not patente:
             messagebox.showerror(
@@ -230,7 +234,7 @@ class IngresosView(ttk.Frame):
             return
 
         try:
-            self.servicio.registrar_ingreso(
+            self.servicio.registrar_entrada(
                 patente,
                 modalidad
             )
@@ -274,16 +278,21 @@ class IngresosView(ttk.Frame):
             return
 
         try:
-            vehiculos = self.servicio.listar_vehiculos_activos()
+            estadias = self.servicio.listar_vehiculos_activos()
+            modalidades = {
+                "minuto": "Por minuto",
+                "diaria": "Diario"
+            }
 
             registros = [
                 (
-                    vehiculo.patente,
-                    vehiculo.fecha_ingreso,
-                    vehiculo.modalidad,
+                    estadia.vehiculo.patente,
+                    estadia.fecha_entrada.strftime("%d/%m/%Y %H:%M:%S"),
+                    "Mensual" if estadia.suscripcion_id is not None
+                    else modalidades[estadia.modalidad],
                     "Activo"
                 )
-                for vehiculo in vehiculos
+                for estadia in estadias
             ]
 
             for fila in self.tabla.get_children():

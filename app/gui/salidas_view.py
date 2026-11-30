@@ -191,7 +191,7 @@ class SalidasView(ttk.Frame):
         self._limpiar_detalle()
 
         try:
-            resultado = self.servicio.registrar_salida(patente)
+            estadia, pago = self.servicio.registrar_salida(patente)
 
         except ValueError as error:
             messagebox.showerror(
@@ -210,7 +210,7 @@ class SalidasView(ttk.Frame):
             return
 
         try:
-            self._mostrar_detalle(resultado)
+            self._mostrar_detalle(estadia, pago)
 
         except Exception as error:
             messagebox.showerror(
@@ -227,15 +227,37 @@ class SalidasView(ttk.Frame):
             parent=self
         )
 
-    def _mostrar_detalle(self, resultado):
-        self.detalle_patente.set(resultado.patente)
-        self.fecha_ingreso.set(str(resultado.fecha_ingreso))
-        self.fecha_salida.set(str(resultado.fecha_salida))
-        self.modalidad.set(str(resultado.modalidad))
-        self.duracion.set(f"{resultado.duracion} minutos")
+    def _mostrar_detalle(self, estadia, pago):
+        self.detalle_patente.set(estadia.vehiculo.patente)
 
-        monto = f"{resultado.monto_total:,.0f}".replace(",", ".")
-        self.total.set(f"${monto}")
+        self.fecha_ingreso.set(
+            estadia.fecha_entrada.strftime("%d/%m/%Y %H:%M:%S")
+        )
+
+        self.fecha_salida.set(
+            estadia.fecha_salida.strftime("%d/%m/%Y %H:%M:%S")
+        )
+
+        modalidades = {
+            "minuto": "Por minuto",
+            "diaria": "Diario"
+        }
+
+        if estadia.suscripcion_id is not None:
+            self.modalidad.set("Mensual")
+        else:
+            self.modalidad.set(modalidades[estadia.modalidad])
+
+        duracion = estadia.fecha_salida - estadia.fecha_entrada
+        minutos = duracion.total_seconds() / 60
+
+        self.duracion.set(f"{minutos:.1f} minutos")
+
+        monto = pago.monto if pago is not None else 0
+
+        self.total.set(
+            "$" + f"{monto:,.0f}".replace(",", ".")
+        )
 
     def _limpiar_detalle(self):
         self.detalle_patente.set("--")

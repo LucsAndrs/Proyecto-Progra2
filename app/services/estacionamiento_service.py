@@ -1,5 +1,6 @@
 
 from datetime import datetime
+from app.processing.reportes import Reportes
 from app.processing.tarifas import calcular_cobro_estadia
 from app.repositories import (
     VehiculoRepository,
@@ -18,6 +19,18 @@ class EstacionamientoService:
         self.estadias = EstadiaRepository(session)
         self.suscripciones = SuscripcionRepository(session)
         self.pagos = PagoRepository(session)
+
+    def listar_vehiculos_activos(self):
+        return self.estadias.listar_activas()
+
+    def generar_reporte_ingresos(
+        self,
+        fecha_inicio: datetime | None = None,
+        fecha_fin: datetime | None = None
+    ) -> dict:
+        reportes = Reportes(self.vehiculos, self.estadias, self.pagos)
+        return reportes.generar_reporte_ingresos(fecha_inicio, fecha_fin)
+
     def registrar_vehiculo(self, patente: str, contacto: str):
         try:
             patente = patente.strip().upper()
