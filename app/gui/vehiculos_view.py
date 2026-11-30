@@ -83,7 +83,9 @@ class VehiculosView(ttk.Frame):
             )
             return
 
-        if len(patente) != 6 or not patente.isalnum():
+        if len(patente) != 6 or not (
+             patente.isascii() and patente.isalnum()
+        ):
             messagebox.showerror(
                 "Patente inválida",
                 "La patente debe tener 6 caracteres, solo letras y números.",

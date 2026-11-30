@@ -4,6 +4,8 @@ from datetime import datetime
 from app.domain.estadia import Estadia
 from app.domain.modalidades_cobro import obtener_modalidad_cobro
 from app.domain.vehiculo import Vehiculo
+from app.processing.reportes import Reportes
+from app.services.suscripcion_service import SuscripcionService
 from app.repositories import (
     VehiculoRepository,
     EstadiaRepository,
@@ -21,6 +23,30 @@ class EstacionamientoService:
         self.estadias = EstadiaRepository(session)
         self.suscripciones = SuscripcionRepository(session)
         self.pagos = PagoRepository(session)
+
+    def listar_vehiculos_activos(self):
+        return self.estadias.listar_activas()
+
+    def listar_historial(self):
+        return self.estadias.listar_todas()
+
+    def contratar_mensualidad(self, patente: str):
+        return SuscripcionService(self.session).contratar(patente)
+
+    def obtener_recaudacion(
+        self,
+        fecha_inicio: datetime | None = None,
+        fecha_fin: datetime | None = None
+    ) -> dict:
+        reportes = Reportes(self.vehiculos, self.estadias, self.pagos)
+        return reportes.generar_reporte_ingresos(fecha_inicio, fecha_fin)
+
+    def generar_reporte_ingresos(
+        self,
+        fecha_inicio: datetime | None = None,
+        fecha_fin: datetime | None = None
+    ) -> dict:
+        return self.obtener_recaudacion(fecha_inicio, fecha_fin)
 
     def registrar_vehiculo(self, patente: str, contacto: str):
         try:
