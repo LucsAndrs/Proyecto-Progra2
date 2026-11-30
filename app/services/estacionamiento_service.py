@@ -1,7 +1,10 @@
 
 from datetime import datetime
+
+from app.domain.estadia import Estadia
+from app.domain.modalidades_cobro import obtener_modalidad_cobro
+from app.domain.vehiculo import Vehiculo
 from app.processing.reportes import Reportes
-from app.processing.tarifas import calcular_cobro_estadia
 from app.repositories import (
     VehiculoRepository,
     EstadiaRepository,
@@ -23,7 +26,7 @@ class EstacionamientoService:
     def listar_vehiculos_activos(self):
         return self.estadias.listar_activas()
 
-    def generar_reporte_ingresos(
+    def obtener_recaudacion(
         self,
         fecha_inicio: datetime | None = None,
         fecha_fin: datetime | None = None
@@ -31,27 +34,17 @@ class EstacionamientoService:
         reportes = Reportes(self.vehiculos, self.estadias, self.pagos)
         return reportes.generar_reporte_ingresos(fecha_inicio, fecha_fin)
 
+    def generar_reporte_ingresos(
+        self,
+        fecha_inicio: datetime | None = None,
+        fecha_fin: datetime | None = None
+    ) -> dict:
+        return self.obtener_recaudacion(fecha_inicio, fecha_fin)
+
     def registrar_vehiculo(self, patente: str, contacto: str):
         try:
-            patente = patente.strip().upper()
-            contacto = contacto.strip()
-
-            if not patente:
-                raise ValueError("La patente es obligatoria.")
-
-            if len(patente) != 6 or not patente.isalnum():
-                raise ValueError(
-                    "La patente debe tener 6 caracteres alfanuméricos."
-                )
-
-            if len(contacto) != 9 or not (
-                contacto.isascii() and contacto.isdigit()
-            ):
-                raise ValueError(
-                    "El teléfono debe contener exactamente 9 dígitos."
-                )
-
-            existente = self.vehiculos.obtener_por_patente(patente)
+            datos = Vehiculo(patente, contacto)
+            existente = self.vehiculos.obtener_por_patente(datos.patente)
 
             if existente is not None:
                 raise ValueError(
@@ -59,8 +52,8 @@ class EstacionamientoService:
                 )
 
             vehiculo = self.vehiculos.guardar(
-                patente=patente,
-                contacto=contacto
+                patente=datos.patente,
+                contacto=datos.contacto
             )
 
             self.session.commit()
@@ -148,23 +141,20 @@ class EstacionamientoService:
             # Registrar la hora exacta de salida.
             estadia = self.estadias.registrar_salida(estadia)
 
-            # Si tiene suscripcion asociada, no genera otro pago.
+            codigo = estadia.modalidad
             if estadia.suscripcion_id is not None:
-                self.session.commit()
-                return estadia, None
-
-            # Calcular automaticamente el cobro.
-            monto = calcular_cobro_estadia(
-                modalidad=estadia.modalidad,
-                fecha_entrada=estadia.fecha_entrada,
+                codigo = "mensual"
+            estadia_dominio = Estadia(
+                vehiculo=vehiculo,
+                modalidad=obtener_modalidad_cobro(codigo),
+                fecha_ingreso=estadia.fecha_entrada,
                 fecha_salida=estadia.fecha_salida
             )
+            monto = estadia_dominio.calcular_importe()
 
-            # Registrar el pago calculado.
-            pago = self.pagos.guardar(
-                monto=monto,
-                estadia_id=estadia.id
-            )
+            pago = None
+            if monto > 0:
+                pago = self.pagos.guardar(monto=monto, estadia_id=estadia.id)
 
             self.session.commit()
 

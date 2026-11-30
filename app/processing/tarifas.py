@@ -1,47 +1,27 @@
+from datetime import datetime
 
-from datetime import datetime, timedelta
-
-
-# Tarifas acordadas por el equipo (CLP).
-TARIFA_POR_MINUTO = 30
-TARIFA_DIARIA = 5000
-TARIFA_MENSUAL = 60000
+from app.domain.modalidades_cobro import (
+    CobroDiario,
+    CobroPorMinuto,
+    TARIFA_DIARIA as TARIFA_DIARIA,
+    TARIFA_MENSUAL as TARIFA_MENSUAL,
+    TARIFA_POR_MINUTO as TARIFA_POR_MINUTO,
+    obtener_modalidad_cobro,
+)
 
 
 def calcular_cobro_minuto(
     fecha_entrada: datetime,
     fecha_salida: datetime
 ) -> int:
-    if fecha_salida < fecha_entrada:
-        raise ValueError("La salida no puede ser anterior a la entrada.")
-
-    duracion = fecha_salida - fecha_entrada
-    unidad = timedelta(minutes=1)
-
-    minutos = max(
-        1,
-        duracion // unidad + (duracion % unidad != timedelta(0))
-    )
-
-    return minutos * TARIFA_POR_MINUTO
+    return CobroPorMinuto().calcular_importe(fecha_salida - fecha_entrada)
 
 
 def calcular_cobro_diario(
     fecha_entrada: datetime,
     fecha_salida: datetime
 ) -> int:
-    if fecha_salida < fecha_entrada:
-        raise ValueError("La salida no puede ser anterior a la entrada.")
-
-    duracion = fecha_salida - fecha_entrada
-    unidad = timedelta(days=1)
-
-    dias = max(
-        1,
-        duracion // unidad + (duracion % unidad != timedelta(0))
-    )
-
-    return dias * TARIFA_DIARIA
+    return CobroDiario().calcular_importe(fecha_salida - fecha_entrada)
 
 
 def calcular_cobro_estadia(
@@ -49,11 +29,5 @@ def calcular_cobro_estadia(
     fecha_entrada: datetime,
     fecha_salida: datetime
 ) -> int:
-
-    if modalidad == "minuto":
-        return calcular_cobro_minuto(fecha_entrada, fecha_salida)
-
-    if modalidad == "diaria":
-        return calcular_cobro_diario(fecha_entrada, fecha_salida)
-
-    raise ValueError("La modalidad de cobro no es valida.")
+    cobro = obtener_modalidad_cobro(modalidad)
+    return cobro.calcular_importe(fecha_salida - fecha_entrada)

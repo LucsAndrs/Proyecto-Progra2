@@ -1,5 +1,7 @@
-from datetime import datetime, timedelta
-from app.processing.tarifas import TARIFA_MENSUAL
+from datetime import datetime
+
+from app.domain.modalidades_cobro import TARIFA_MENSUAL
+from app.domain.suscripcion_mensual import SuscripcionMensual
 from app.repositories import (
     VehiculoRepository,
     SuscripcionRepository,
@@ -27,15 +29,14 @@ class SuscripcionService:
             if vehiculo is None:
                 raise ValueError("El vehiculo no esta registrado.")
 
-            fecha_inicio = datetime.now()
-            fecha_fin = fecha_inicio + timedelta(days=30)
+            contrato = SuscripcionMensual(vehiculo, datetime.now())
 
             # Comprobar cualquier periodo que se superponga.
             existe_solapamiento = (
                 self.suscripciones.existe_solapamiento(
                     vehiculo_id=vehiculo.id,
-                    fecha_inicio=fecha_inicio,
-                    fecha_fin=fecha_fin
+                    fecha_inicio=contrato.fecha_inicio,
+                    fecha_fin=contrato.fecha_termino
                 )
             )
 
@@ -47,8 +48,8 @@ class SuscripcionService:
 
             suscripcion = self.suscripciones.guardar(
                 vehiculo_id=vehiculo.id,
-                fecha_inicio=fecha_inicio,
-                fecha_fin=fecha_fin
+                fecha_inicio=contrato.fecha_inicio,
+                fecha_fin=contrato.fecha_termino
             )
 
             pago = self.pagos.guardar(
