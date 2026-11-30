@@ -2,6 +2,9 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from datetime import datetime, date
 
+from app.domain.suscripcion_mensual import SuscripcionMensual
+
+
 class SuscripcionesView(ttk.Frame):
     def __init__(self, parent, servicio=None):
         super().__init__(parent, style="Contenedor.TFrame")
@@ -62,12 +65,13 @@ class SuscripcionesView(ttk.Frame):
         ttk.Entry(
             formulario,
             textvariable=self.fecha_inicio,
+            state="readonly",
             width=25
         ).grid(row=1, column=1, pady=10)
 
         ttk.Label(
             formulario,
-            text="DD/MM/AAAA",
+            text="DD/MM/AAAA · Inicio automático hoy",
             style="Subtitulo.TLabel"
         ).grid(row=1, column=2, padx=10)
 
@@ -165,13 +169,13 @@ class SuscripcionesView(ttk.Frame):
         ).pack(side="right", padx=15, pady=15)
 
     def _contratar(self):
+        self.actualizar()
         patente = self.patente.get().strip().upper()
-        fecha_texto = self.fecha_inicio.get().strip()
 
-        if not patente or not fecha_texto:
+        if not patente:
             messagebox.showerror(
                 "Datos incompletos",
-                "Debe completar todos los campos.",
+                "Debe ingresar la patente.",
                 parent=self
             )
             return
@@ -182,20 +186,6 @@ class SuscripcionesView(ttk.Frame):
             messagebox.showerror(
                 "Patente inválida",
                 "La patente debe tener 6 caracteres, solo letras y números.",
-                parent=self
-            )
-            return
-
-        try:
-            fecha = datetime.strptime(
-                fecha_texto,
-                "%d/%m/%Y"
-            ).date()
-
-        except ValueError:
-            messagebox.showerror(
-                "Fecha inválida",
-                "Ingrese una fecha válida con formato DD/MM/AAAA.",
                 parent=self
             )
             return
@@ -220,9 +210,8 @@ class SuscripcionesView(ttk.Frame):
         self._limpiar_detalle()
 
         try:
-            suscripcion = self.servicio.contratar_mensualidad(
-                patente,
-                fecha
+            suscripcion, pago = self.servicio.contratar_mensualidad(
+                patente
             )
 
         except ValueError as error:
@@ -242,7 +231,7 @@ class SuscripcionesView(ttk.Frame):
             return
 
         try:
-            self._mostrar_detalle(suscripcion)
+            self._mostrar_detalle(suscripcion, pago)
 
         except Exception as error:
             messagebox.showerror(
@@ -259,13 +248,27 @@ class SuscripcionesView(ttk.Frame):
             parent=self
         )
 
-    def _mostrar_detalle(self, suscripcion):
-        self.detalle_patente.set(suscripcion.patente)
-        self.detalle_inicio.set(str(suscripcion.fecha_inicio))
-        self.detalle_vencimiento.set(str(suscripcion.fecha_vencimiento))
-        self.estado.set(str(suscripcion.estado))
+    def _mostrar_detalle(self, suscripcion, pago):
+        self.detalle_patente.set(suscripcion.vehiculo.patente)
+        inicio = suscripcion.fecha_inicio.strftime("%d/%m/%Y")
+        self.fecha_inicio.set(inicio)
+        self.detalle_inicio.set(inicio)
+        self.detalle_vencimiento.set(
+            suscripcion.fecha_fin.strftime("%d/%m/%Y")
+        )
 
-        monto = f"{suscripcion.monto:,.0f}".replace(",", ".")
+        contrato = SuscripcionMensual(
+            suscripcion.vehiculo, suscripcion.fecha_inicio, suscripcion.fecha_fin
+        )
+        ahora = datetime.now()
+        if contrato.esta_vigente(ahora):
+            self.estado.set("Vigente")
+        elif ahora < suscripcion.fecha_inicio:
+            self.estado.set("Pendiente")
+        else:
+            self.estado.set("Vencida")
+
+        monto = f"{pago.monto:,.0f}".replace(",", ".")
         self.monto.set(f"${monto}")
 
     def _limpiar_detalle(self):
@@ -277,6 +280,11 @@ class SuscripcionesView(ttk.Frame):
 
     def _limpiar(self):
         self.patente.set("")
+        self.actualizar()
+        self._limpiar_detalle()
+        self.entrada_patente.focus_set()
+
+    def actualizar(self):
         self.fecha_inicio.set(
             date.today().strftime("%d/%m/%Y")
         )

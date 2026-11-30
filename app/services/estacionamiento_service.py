@@ -5,6 +5,7 @@ from app.domain.estadia import Estadia
 from app.domain.modalidades_cobro import obtener_modalidad_cobro
 from app.domain.vehiculo import Vehiculo
 from app.processing.reportes import Reportes
+from app.services.suscripcion_service import SuscripcionService
 from app.repositories import (
     VehiculoRepository,
     EstadiaRepository,
@@ -25,6 +26,12 @@ class EstacionamientoService:
 
     def listar_vehiculos_activos(self):
         return self.estadias.listar_activas()
+
+    def listar_historial(self):
+        return self.estadias.listar_todas()
+
+    def contratar_mensualidad(self, patente: str):
+        return SuscripcionService(self.session).contratar(patente)
 
     def obtener_recaudacion(
         self,

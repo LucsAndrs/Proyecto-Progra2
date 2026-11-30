@@ -2,6 +2,8 @@
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from app.processing.funciones import calcular_total_ingresos
+
 
 class HistorialView(ttk.Frame):
     def __init__(self, parent, servicio=None):
@@ -235,41 +237,58 @@ class HistorialView(ttk.Frame):
             historial = self.servicio.listar_historial()
 
             registros = []
+            modalidades = {"minuto": "Por minuto", "diaria": "Diario"}
 
-            for registro in historial:
-                if patente and patente not in registro.patente.upper():
+            for estadia in historial:
+                patente_vehiculo = estadia.vehiculo.patente
+                modalidad_estadia = (
+                    "Mensual" if estadia.suscripcion_id is not None
+                    else modalidades.get(estadia.modalidad, "--")
+                )
+                estado_estadia = (
+                    "Activo" if estadia.fecha_salida is None else "Finalizado"
+                )
+
+                if patente and patente not in patente_vehiculo.upper():
                     continue
 
                 if modalidad != "Todas" and (
-                    str(registro.modalidad) != modalidad
+                    modalidad_estadia != modalidad
                 ):
                     continue
 
                 if estado != "Todos" and (
-                    str(registro.estado) != estado
+                    estado_estadia != estado
                 ):
                     continue
 
                 fecha_salida = (
-                    registro.fecha_salida
-                    if registro.fecha_salida is not None
+                    estadia.fecha_salida.strftime("%d/%m/%Y %H:%M:%S")
+                    if estadia.fecha_salida is not None
                     else "--"
                 )
 
-                if registro.monto_total is None:
+                # Solo se muestran pagos de esta estadía, no de su suscripción.
+                pagos = estadia.pagos
+                if (
+                    not pagos
+                    and estadia.fecha_salida is None
+                    and estadia.suscripcion_id is None
+                ):
                     monto = "--"
                 else:
+                    monto_total = calcular_total_ingresos(pagos)
                     monto = "$" + (
-                        f"{registro.monto_total:,.0f}"
+                        f"{monto_total:,.0f}"
                         .replace(",", ".")
                     )
 
                 registros.append((
-                    registro.patente,
-                    registro.fecha_ingreso,
+                    patente_vehiculo,
+                    estadia.fecha_entrada.strftime("%d/%m/%Y %H:%M:%S"),
                     fecha_salida,
-                    registro.modalidad,
-                    registro.estado,
+                    modalidad_estadia,
+                    estado_estadia,
                     monto
                 ))
 
