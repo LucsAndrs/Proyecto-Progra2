@@ -1,0 +1,114 @@
+
+@startuml
+
+title
+Sistema de Gestión de Estacionamiento
+Diagrama de clases - Persistencia
+end title
+
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam nodesep 50
+skinparam ranksep 55
+skinparam ArrowColor #475569
+skinparam classBorderColor #475569
+skinparam packageStyle rectangle
+
+hide circle
+
+package "Modelos ORM - SQLAlchemy" #F0F7F2 {
+
+    class Vehiculo #F8D7DA {
+        + id : int <<PK>>
+        + patente : str <<UNIQUE>>
+        + contacto : Optional[str]
+        --
+        + estadias : List[Estadia]
+        + suscripciones : List[Suscripcion]
+        --
+        + __repr__() : str
+    }
+
+    class Estadia #FFE3B3 {
+        + id : int <<PK>>
+        + vehiculo_id : int <<FK>>
+        + suscripcion_id : Optional[int] <<FK>>
+        + modalidad : Optional[str]
+        + fecha_entrada : datetime
+        + fecha_salida : Optional[datetime]
+        --
+        + vehiculo : Vehiculo
+        + suscripcion : Optional[Suscripcion]
+        + pagos : List[Pago]
+        --
+        + __repr__() : str
+    }
+
+    class Suscripcion #D5E8FC {
+        + id : int <<PK>>
+        + vehiculo_id : int <<FK>>
+        + fecha_inicio : datetime
+        + fecha_fin : datetime
+        --
+        + vehiculo : Vehiculo
+        + estadias : List[Estadia]
+        + pagos : List[Pago]
+        --
+        + __repr__() : str
+    }
+
+    class Pago #D5EDDA {
+        + id : int <<PK>>
+        + estadia_id : Optional[int] <<FK>>
+        + suscripcion_id : Optional[int] <<FK>>
+        + monto : int
+        + fecha_pago : datetime
+        --
+        + estadia : Optional[Estadia]
+        + suscripcion : Optional[Suscripcion]
+        --
+        + __repr__() : str
+    }
+}
+
+Vehiculo "1" -- "0..*" Estadia : registra
+Vehiculo "1" -- "0..*" Suscripcion : contrata
+
+Suscripcion "0..1" -- "0..*" Estadia : cubre
+
+Estadia "0..1" -- "0..*" Pago : genera
+Suscripcion "0..1" -- "0..*" Pago : genera
+
+note right of Pago
+    Restricciones:
+    - Monto mayor que cero.
+    - Asociado a una estadía
+      o a una suscripción.
+    - No a ambas simultáneamente.
+end note
+
+legend bottom
+    |= Color |= Responsabilidad |
+    |<#F8D7DA> Rojo | Identificación del vehículo |
+    |<#FFE3B3> Naranjo | Registro de estadías |
+    |<#D5E8FC> Azul | Suscripciones mensuales |
+    |<#D5EDDA> Verde | Registro de pagos |
+
+    |= Símbolo |= Significado |
+    | PK | Clave primaria |
+    | FK | Clave foránea |
+    | UNIQUE | Valor único |
+    | Optional | Admite valores nulos |
+    | 1 | Exactamente uno |
+    | 0..1 | Cero o uno |
+    | 0..* | Cero o muchos |
+endlegend
+
+footer Universidad Católica de Temuco - Programación 2 - 2026
+
+@enduml

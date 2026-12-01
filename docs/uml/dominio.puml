@@ -1,0 +1,122 @@
+
+@startuml
+
+title
+Sistema de Gestión de Estacionamiento
+Diagrama de clases - Dominio y POO
+end title
+
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam ArrowColor #475569
+skinparam classBorderColor #475569
+skinparam packageStyle rectangle
+
+hide circle
+
+package "1. Modalidades de cobro" #FFF8EC {
+
+    abstract class ModalidadCobro #F8D7DA {
+        - __tarifa : int
+        --
+        + __init__(tarifa)
+        + tarifa : int
+        {static} # _validar_duracion(tiempo)
+        # _unidades_cobrables(tiempo, unidad)
+        {abstract} + calcular_importe(tiempo) : int
+    }
+
+    class CobroPorMinuto #FFE3B3 {
+        + __init__(tarifa)
+        + calcular_importe(tiempo) : int
+    }
+
+    class CobroDiario #FFE3B3 {
+        + __init__(tarifa)
+        + calcular_importe(tiempo) : int
+    }
+
+    class CobroMensual #FFE3B3 {
+        + __init__(tarifa)
+        + calcular_importe(tiempo) : int
+    }
+
+    ModalidadCobro <|-- CobroPorMinuto
+    ModalidadCobro <|-- CobroDiario
+    ModalidadCobro <|-- CobroMensual
+
+    CobroPorMinuto -[hidden]right- CobroDiario
+    CobroDiario -[hidden]right- CobroMensual
+}
+
+package "2. Entidades del dominio" #F0F6FC {
+
+    class Estadia #D5E8FC {
+        - __vehiculo : Vehiculo
+        - __modalidad : ModalidadCobro
+        - __fecha_ingreso : datetime
+        - __fecha_salida : Optional[datetime]
+        --
+        + __init__(vehiculo, modalidad, fecha_ingreso, fecha_salida)
+        + vehiculo : Vehiculo
+        + modalidad : ModalidadCobro
+        + fecha_ingreso : datetime
+        + fecha_salida : Optional[datetime]
+        + calcular_importe() : int
+    }
+
+    class Vehiculo #D5E8FC {
+        - __patente : str
+        - __contacto : str
+        --
+        + __init__(patente, contacto)
+        + patente : str
+        + contacto : str
+    }
+
+    class SuscripcionMensual #D5EDDA {
+        - __vehiculo : Vehiculo
+        - __inicio : datetime
+        - __termino : datetime
+        --
+        + __init__(vehiculo, fecha_inicio, fecha_termino)
+        + vehiculo : Vehiculo
+        + fecha_inicio : datetime
+        + fecha_termino : datetime
+        + esta_vigente(fecha_referencia) : bool
+    }
+
+    Estadia "0..*" -right-> "1" Vehiculo
+    SuscripcionMensual "0..*" -left-> "1" Vehiculo
+}
+
+CobroDiario -[hidden]down- Vehiculo
+
+Estadia -up-> "1" ModalidadCobro : utiliza
+
+legend bottom
+
+    |= Color |= Responsabilidad |
+    |<#F8D7DA> Rojo | Clase abstracta principal |
+    |<#FFE3B3> Naranjo | Modalidades de cobro |
+    |<#D5E8FC> Azul | Entidades del dominio |
+    |<#D5EDDA> Verde | Suscripción mensual |
+
+    |= Modalidad |= Tarifa CLP |
+    | Por minuto | $30 |
+    | Diaria | $5.000 |
+    | Mensual (30 días) | $60.000 |
+    | Estadía cubierta | $0 |
+
+endlegend
+
+footer Universidad Católica de Temuco - Programación 2 - 2026
+
+@enduml

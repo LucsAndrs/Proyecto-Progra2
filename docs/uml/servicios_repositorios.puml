@@ -1,0 +1,174 @@
+
+@startuml
+
+title
+Sistema de Gestión de Estacionamiento
+Diagrama de clases - Servicios y repositorios
+end title
+
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam ArrowColor #475569
+skinparam classBorderColor #475569
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+hide circle
+
+package "1. Servicios principales" #FFF0F1 {
+
+    class EstacionamientoService #F8D7DA {
+        + session : Session
+        + vehiculos : VehiculoRepository
+        + estadias : EstadiaRepository
+        + suscripciones : SuscripcionRepository
+        + pagos : PagoRepository
+        --
+        + __init__(session)
+        + registrar_vehiculo(patente, contacto)
+        + registrar_entrada()
+        + registrar_salida(patente)
+        + listar_vehiculos_activos()
+        + listar_historial()
+        + contratar_mensualidad(patente)
+        + obtener_recaudacion()
+        + generar_reporte_ingresos()
+    }
+
+    class SuscripcionService #FFE3B3 {
+        + session : Session
+        + vehiculos : VehiculoRepository
+        + suscripciones : SuscripcionRepository
+        + pagos : PagoRepository
+        --
+        + __init__(session)
+        + contratar()
+    }
+
+    EstacionamientoService -right..> SuscripcionService : delega
+}
+
+package "2. Procesamiento de información" #F3EDF9 {
+
+    class Reportes #DFD3F3 {
+        + vehiculos : VehiculoRepository
+        + estadias : EstadiaRepository
+        + pagos : PagoRepository
+        --
+        + generar_resumen() : dict
+        + generar_reporte_ingresos()
+    }
+}
+
+package "3. Repositorios" #F0F6FC {
+
+    class VehiculoRepository #D5E8FC {
+        + session : Session
+        --
+        + __init__(session)
+        + guardar()
+        + obtener_por_id(vehiculo_id)
+        + obtener_por_patente(patente)
+        + listar_todos()
+    }
+
+    class EstadiaRepository #D5E8FC {
+        + session : Session
+        --
+        + __init__(session)
+        + registrar_entrada()
+        + registrar_salida(estadia)
+        + obtener_activa_por_vehiculo()
+        + listar_activas()
+        + listar_todas()
+    }
+
+    class SuscripcionRepository #D5E8FC {
+        + session : Session
+        --
+        + __init__(session)
+        + guardar()
+        + obtener_vigente()
+        + existe_solapamiento()
+        + listar_por_vehiculo()
+        + listar_todas()
+    }
+
+    class PagoRepository #D5E8FC {
+        + session : Session
+        --
+        + __init__(session)
+        + guardar()
+        + listar_todos()
+        + listar_por_estadia(estadia_id)
+        + listar_por_suscripcion()
+        + calcular_ingresos()
+    }
+
+    VehiculoRepository -[hidden]right- EstadiaRepository
+    EstadiaRepository -[hidden]right- SuscripcionRepository
+    SuscripcionRepository -[hidden]right- PagoRepository
+}
+
+package "4. Persistencia" #F0F7F2 {
+
+    class "SQLAlchemy Session" as Session #D5EDDA {
+        + add()
+        + execute()
+        + commit()
+        + rollback()
+        + close()
+    }
+}
+
+' Dependencias de procesamiento
+
+EstacionamientoService ..> Reportes : genera reportes
+
+' Relaciones con repositorios
+
+EstacionamientoService --> "1" VehiculoRepository
+EstacionamientoService --> "1" EstadiaRepository
+EstacionamientoService --> "1" SuscripcionRepository
+EstacionamientoService --> "1" PagoRepository
+
+SuscripcionService --> "1" VehiculoRepository
+SuscripcionService --> "1" SuscripcionRepository
+SuscripcionService --> "1" PagoRepository
+
+Reportes --> "1" VehiculoRepository
+Reportes --> "1" EstadiaRepository
+Reportes --> "1" PagoRepository
+
+' Acceso a persistencia
+
+VehiculoRepository "0..*" --> "1" Session
+EstadiaRepository "0..*" --> "1" Session
+SuscripcionRepository "0..*" --> "1" Session
+PagoRepository "0..*" --> "1" Session
+
+legend bottom
+
+    |= Color |= Responsabilidad |
+    |<#F8D7DA> Rojo | Servicio principal |
+    |<#FFE3B3> Naranjo | Servicio de suscripciones |
+    |<#DFD3F3> Morado | Procesamiento y reportes |
+    |<#D5E8FC> Azul | Repositorios |
+    |<#D5EDDA> Verde | Persistencia SQLAlchemy |
+
+    |= Multiplicidad |= Significado |
+    | 1 | Exactamente uno |
+    | 0..* | Cero o muchos |
+
+endlegend
+
+footer Universidad Católica de Temuco - Programación 2 - 2026
+
+@enduml
