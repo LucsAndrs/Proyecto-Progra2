@@ -1,0 +1,213 @@
+
+@startuml
+
+title
+Sistema de Gestión de Estacionamiento
+Diagrama de clases - Interfaz gráfica
+end title
+
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam ArrowColor #475569
+skinparam classBorderColor #475569
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+hide circle
+
+package "1. Biblioteca Tkinter" #F3F4F6 {
+
+    class "tk.Tk" as Tk #E2E8F0
+
+    class "ttk.Frame" as Frame #E2E8F0
+
+    Tk -[hidden]right- Frame
+}
+
+package "2. Ventana principal" #FFF0F1 {
+
+    class MainWindow #F8D7DA {
+        + servicio
+        + vistas : dict
+        --
+        + __init__(servicio=None)
+        # _configurar_estilos()
+        # _crear_interfaz()
+        # _crear_vistas()
+        # _mostrar_vista(nombre)
+        + actualizar_vistas()
+        # _confirmar_salida()
+    }
+}
+
+package "3. Operaciones del estacionamiento" #FFF8EC {
+
+    class VehiculosView #FFE3B3 {
+        + servicio
+        + patente : StringVar
+        + contacto : StringVar
+        --
+        + __init__(parent, servicio=None)
+        # _crear_interfaz()
+        # _registrar()
+        # _limpiar()
+    }
+
+    class IngresosView #FFE3B3 {
+        + servicio
+        + patente : StringVar
+        + modalidad : StringVar
+        + contador : StringVar
+        + tabla : Treeview
+        --
+        + __init__(parent, servicio=None)
+        # _registrar()
+        # _limpiar()
+        + actualizar()
+    }
+
+    class SalidasView #FFE3B3 {
+        + servicio
+        + patente : StringVar
+        + fecha_ingreso : StringVar
+        + fecha_salida : StringVar
+        + modalidad : StringVar
+        + duracion : StringVar
+        + total : StringVar
+        --
+        + __init__(parent, servicio=None)
+        # _registrar_salida()
+        # _mostrar_detalle(estadia, pago)
+        # _limpiar()
+    }
+
+    VehiculosView -[hidden]right- IngresosView
+    IngresosView -[hidden]right- SalidasView
+}
+
+package "4. Mensualidades y consultas" #F0F6FC {
+
+    class SuscripcionesView #D5EDDA {
+        + servicio
+        + patente : StringVar
+        + fecha_inicio : StringVar
+        + estado : StringVar
+        + monto : StringVar
+        --
+        + __init__(parent, servicio=None)
+        # _contratar()
+        # _mostrar_detalle(suscripcion, pago)
+        # _limpiar()
+        + actualizar()
+    }
+
+    class HistorialView #D5E8FC {
+        + servicio
+        + patente : StringVar
+        + modalidad : StringVar
+        + estado : StringVar
+        + tabla : Treeview
+        --
+        + __init__(parent, servicio=None)
+        # _buscar()
+        # _limpiar()
+        + actualizar()
+    }
+
+    class ReportesView #D5E8FC {
+        + servicio
+        + fecha_inicio : StringVar
+        + fecha_fin : StringVar
+        + totales : dict
+        + tabla : Treeview
+        --
+        + __init__(parent, servicio=None)
+        # _consultar()
+        # _mostrar_reporte(reporte)
+        # _limpiar()
+        + actualizar()
+    }
+
+    SuscripcionesView -[hidden]right- HistorialView
+    HistorialView -[hidden]right- ReportesView
+}
+
+package "5. Integración con servicios" #F3EDF9 {
+
+    class EstacionamientoService #DFD3F3 {
+        + registrar_vehiculo(patente, contacto)
+        + registrar_entrada()
+        + registrar_salida(patente)
+        + listar_vehiculos_activos()
+        + listar_historial()
+        + contratar_mensualidad(patente)
+        + obtener_recaudacion()
+    }
+}
+
+' Herencia de Tkinter
+
+Tk <|-- MainWindow
+
+Frame <|-- VehiculosView
+Frame <|-- IngresosView
+Frame <|-- SalidasView
+Frame <|-- SuscripcionesView
+Frame <|-- HistorialView
+Frame <|-- ReportesView
+
+' Composición de las vistas
+
+MainWindow "1" *-- "0..1" VehiculosView
+MainWindow "1" *-- "0..1" IngresosView
+MainWindow "1" *-- "0..1" SalidasView
+
+MainWindow "1" *-- "0..1" SuscripcionesView
+MainWindow "1" *-- "0..1" HistorialView
+MainWindow "1" *-- "0..1" ReportesView
+
+' Asociación con los servicios
+
+MainWindow --> "0..1" EstacionamientoService
+
+VehiculosView --> "0..1" EstacionamientoService
+IngresosView --> "0..1" EstacionamientoService
+SalidasView --> "0..1" EstacionamientoService
+
+SuscripcionesView --> "0..1" EstacionamientoService
+HistorialView --> "0..1" EstacionamientoService
+ReportesView --> "0..1" EstacionamientoService
+
+' Organización visual
+
+IngresosView -[hidden]down- HistorialView
+HistorialView -[hidden]down- EstacionamientoService
+
+legend bottom
+
+    |= Color |= Responsabilidad |
+    |<#F8D7DA> Rojo | Ventana principal |
+    |<#FFE3B3> Naranjo | Operaciones principales |
+    |<#D5EDDA> Verde | Mensualidades |
+    |<#D5E8FC> Azul | Consultas y reportes |
+    |<#DFD3F3> Morado | Servicios |
+    |<#E2E8F0> Gris | Biblioteca Tkinter |
+
+    |= Multiplicidad |= Significado |
+    | 1 | Exactamente uno |
+    | 0..1 | Cero o uno |
+    | 0..* | Cero o muchos |
+    | 1..* | Uno o muchos |
+
+endlegend
+
+footer Universidad Católica de Temuco - Programación 2 - 2026
+
+@enduml
