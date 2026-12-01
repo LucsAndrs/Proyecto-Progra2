@@ -93,6 +93,8 @@ def vista(servicio, monkeypatch):
     vista.patente = tk.StringVar(master=interprete)
     vista.modalidad = tk.StringVar(master=interprete, value="Todas")
     vista.estado = tk.StringVar(master=interprete, value="Todos")
+    vista.fecha_inicio = tk.StringVar(master=interprete)
+    vista.fecha_fin = tk.StringVar(master=interprete)
     vista.contador = tk.StringVar(master=interprete)
     vista.entrada_patente = Mock()
     vista.tabla = TablaSimulada()
@@ -160,6 +162,8 @@ def test_actualizar_y_limpiar_filtros(vista, historial):
     vista.patente.set("GHI")
     vista.modalidad.set("Mensual")
     vista.estado.set("Activo")
+    vista.fecha_inicio.set("23/11/2026")
+    vista.fecha_fin.set("23/11/2026")
     vista._buscar()
     assert len(vista.tabla.filas) == 1
     vista.actualizar()
@@ -168,9 +172,50 @@ def test_actualizar_y_limpiar_filtros(vista, historial):
     assert vista.patente.get() == ""
     assert vista.modalidad.get() == "Todas"
     assert vista.estado.get() == "Todos"
+    assert vista.fecha_inicio.get() == vista.fecha_fin.get() == ""
     assert len(vista.tabla.filas) == 5
     assert vista.contador.get() == "Registros encontrados: 5"
     vista.entrada_patente.focus_set.assert_called_once_with()
+
+
+@pytest.mark.parametrize("inicio,fin,ingresos", [
+    ("24/11/2026", "24/11/2026", [24]),
+    ("24/11/2026", "25/11/2026", [25, 24]),
+    ("24/11/2026", "", [25, 24]),
+    ("", "22/11/2026", [22, 21]),
+    ("26/11/2026", "31/12/9999", []),
+])
+def test_filtra_por_fechas_de_ingreso(vista, historial, inicio, fin, ingresos):
+    vista.fecha_inicio.set(inicio)
+    vista.fecha_fin.set(fin)
+    vista._buscar()
+
+    dias = [
+        datetime.strptime(fila[1], "%d/%m/%Y %H:%M:%S").day
+        for fila in vista.tabla.filas.values()
+    ]
+    assert dias == ingresos
+    vista.error.assert_not_called()
+
+
+@pytest.mark.parametrize("inicio,fin", [
+    ("31/11/2026", ""),
+    ("", "2026-11-25"),
+    ("25/11/2026", "24/11/2026"),
+])
+def test_rechaza_fechas_invalidas_sin_consultar(vista, historial, inicio, fin):
+    vista.actualizar()
+    vista.fecha_inicio.set(inicio)
+    vista.fecha_fin.set(fin)
+
+    with patch.object(vista.servicio, "listar_historial") as consulta:
+        vista._buscar()
+        consulta.assert_not_called()
+
+    assert not vista.tabla.filas
+    assert vista.contador.get() == "Revise las fechas de ingreso"
+    vista.error.assert_called_once()
+    assert vista.error.call_args.args[0] == "Fechas inválidas"
 
 
 def test_consulta_solo_lee_y_no_duplica_cobros_mensuales(vista, historial):
