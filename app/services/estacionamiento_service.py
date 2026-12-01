@@ -24,6 +24,9 @@ class EstacionamientoService:
         self.suscripciones = SuscripcionRepository(session)
         self.pagos = PagoRepository(session)
 
+    def listar_vehiculos_registrados(self):
+        return self.vehiculos.listar_todos()
+
     def listar_vehiculos_activos(self):
         return self.estadias.listar_activas()
 

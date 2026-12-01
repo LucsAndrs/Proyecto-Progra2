@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from app.processing.funciones import preparar_filas_vehiculos
+
 
 class VehiculosView(ttk.Frame):
     def __init__(self, parent, servicio=None):
@@ -9,6 +11,7 @@ class VehiculosView(ttk.Frame):
         self.servicio = servicio
         self.patente = tk.StringVar()
         self.contacto = tk.StringVar()
+        self.contador = tk.StringVar()
 
         self._crear_interfaz()
 
@@ -70,6 +73,44 @@ class VehiculosView(ttk.Frame):
             style="Accion.TButton"
         ).pack(side="left")
 
+        self._crear_tabla()
+
+    def _crear_tabla(self):
+        ttk.Separator(self, orient="horizontal").pack(fill="x", padx=30, pady=10)
+
+        encabezado = ttk.Frame(self, style="Contenedor.TFrame")
+        encabezado.pack(fill="x", padx=30, pady=10)
+        ttk.Label(
+            encabezado,
+            text="Vehículos registrados",
+            style="Subtitulo.TLabel",
+            font=("Arial", 15, "bold")
+        ).pack(side="left")
+        ttk.Button(
+            encabezado,
+            text="Actualizar",
+            command=self.actualizar,
+            style="Accion.TButton"
+        ).pack(side="right")
+
+        contenedor = ttk.Frame(self)
+        contenedor.pack(fill="both", expand=True, padx=30, pady=(0, 10))
+        self.tabla = ttk.Treeview(
+            contenedor, columns=("patente", "contacto"), show="headings", height=6
+        )
+        self.tabla.heading("patente", text="Patente")
+        self.tabla.heading("contacto", text="Teléfono de contacto")
+        self.tabla.column("patente", width=120, anchor="center")
+        self.tabla.column("contacto", width=180, anchor="center")
+
+        barra = ttk.Scrollbar(contenedor, orient="vertical", command=self.tabla.yview)
+        self.tabla.configure(yscrollcommand=barra.set)
+        barra.pack(side="right", fill="y")
+        self.tabla.pack(side="left", fill="both", expand=True)
+
+        ttk.Label(
+            self, textvariable=self.contador, style="Subtitulo.TLabel"
+        ).pack(anchor="w", padx=30, pady=(0, 15))
 
     def _registrar(self):
         patente = self.patente.get().strip().upper()
@@ -116,30 +157,50 @@ class VehiculosView(ttk.Frame):
                 patente,
                 contacto
             )
-
-            messagebox.showinfo(
-                "Registro exitoso",
-                f"Vehículo registrado correctamente.\n\n"
-                f"Patente: {vehiculo.patente}\n"
-                f"Contacto: {vehiculo.contacto}",
-                parent=self
-            )
-
-            self._limpiar()
-
         except ValueError as error:
             messagebox.showerror(
                 "No se pudo registrar",
                 str(error),
                 parent=self
             )
-
+            return
         except Exception as error:
             messagebox.showerror(
                 "Error inesperado",
                 f"Ocurrió un problema al guardar el vehículo:\n{error}",
                 parent=self
             )
+            return
+
+        messagebox.showinfo(
+            "Registro exitoso",
+            f"Vehículo registrado correctamente.\n\n"
+            f"Patente: {vehiculo.patente}\n"
+            f"Contacto: {vehiculo.contacto}",
+            parent=self
+        )
+        self._limpiar()
+        self.actualizar()
+
+    def actualizar(self):
+        self.tabla.delete(*self.tabla.get_children())
+        if self.servicio is None:
+            self.contador.set("Vehículos registrados: sin conexión")
+            return
+
+        try:
+            vehiculos = self.servicio.listar_vehiculos_registrados()
+            filas = preparar_filas_vehiculos(vehiculos)
+        except Exception as error:
+            self.contador.set("No se pudo actualizar la tabla")
+            messagebox.showerror(
+                "Error de actualización", str(error), parent=self
+            )
+            return
+
+        for fila in filas:
+            self.tabla.insert("", "end", values=fila)
+        self.contador.set(f"Vehículos registrados: {len(filas)}")
 
     def _limpiar(self):
         self.patente.set("")

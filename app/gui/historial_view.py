@@ -1,4 +1,4 @@
-
+from datetime import datetime
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -14,6 +14,8 @@ class HistorialView(ttk.Frame):
         self.patente = tk.StringVar()
         self.modalidad = tk.StringVar(value="Todas")
         self.estado = tk.StringVar(value="Todos")
+        self.fecha_inicio = tk.StringVar()
+        self.fecha_fin = tk.StringVar()
 
         self.contador = tk.StringVar(
             value="Registros encontrados: sin conexión"
@@ -83,6 +85,17 @@ class HistorialView(ttk.Frame):
             state="readonly",
             width=18
         ).grid(row=1, column=2)
+
+        for columna, (etiqueta, valor) in enumerate((
+            ("Ingreso desde (DD/MM/AAAA):", self.fecha_inicio),
+            ("Ingreso hasta (DD/MM/AAAA):", self.fecha_fin),
+        )):
+            ttk.Label(
+                filtros, text=etiqueta, style="Subtitulo.TLabel"
+            ).grid(row=2, column=columna, sticky="w", pady=(10, 5))
+            ttk.Entry(
+                filtros, textvariable=valor, width=22
+            ).grid(row=3, column=columna, sticky="w", padx=(0, 20))
 
         botones = ttk.Frame(
             self,
@@ -222,6 +235,29 @@ class HistorialView(ttk.Frame):
 
         self.actualizar()
 
+    def _leer_periodo(self):
+        fechas = []
+        for nombre, variable in (
+            ("inicial", self.fecha_inicio), ("final", self.fecha_fin)
+        ):
+            texto = variable.get().strip()
+            try:
+                fecha = datetime.strptime(texto, "%d/%m/%Y").date() if texto else None
+            except ValueError as error:
+                raise ValueError(
+                    f"La fecha {nombre} debe ser válida y tener formato DD/MM/AAAA."
+                ) from error
+            fechas.append(fecha)
+
+        inicio, fin = fechas
+        if inicio is not None and fin is not None and inicio > fin:
+            raise ValueError("La fecha inicial no puede ser posterior a la final.")
+        return inicio, fin
+
+    def _limpiar_tabla(self):
+        for fila in self.tabla.get_children():
+            self.tabla.delete(fila)
+
     def actualizar(self):
         if self.servicio is None:
             self.contador.set(
@@ -234,12 +270,26 @@ class HistorialView(ttk.Frame):
         estado = self.estado.get()
 
         try:
+            inicio, fin = self._leer_periodo()
+        except ValueError as error:
+            self._limpiar_tabla()
+            self.contador.set("Revise las fechas de ingreso")
+            messagebox.showerror("Fechas inválidas", str(error), parent=self)
+            return
+
+        try:
             historial = self.servicio.listar_historial()
 
             registros = []
             modalidades = {"minuto": "Por minuto", "diaria": "Diario"}
 
             for estadia in historial:
+                fecha_ingreso = estadia.fecha_entrada.date()
+                if inicio is not None and fecha_ingreso < inicio:
+                    continue
+                if fin is not None and fecha_ingreso > fin:
+                    continue
+
                 patente_vehiculo = estadia.vehiculo.patente
                 modalidad_estadia = (
                     "Mensual" if estadia.suscripcion_id is not None
@@ -292,9 +342,7 @@ class HistorialView(ttk.Frame):
                     monto
                 ))
 
-            for fila in self.tabla.get_children():
-                self.tabla.delete(fila)
-
+            self._limpiar_tabla()
             for registro in registros:
                 self.tabla.insert(
                     "",
@@ -321,6 +369,8 @@ class HistorialView(ttk.Frame):
         self.patente.set("")
         self.modalidad.set("Todas")
         self.estado.set("Todos")
+        self.fecha_inicio.set("")
+        self.fecha_fin.set("")
 
         self.entrada_patente.focus_set()
         self.actualizar()

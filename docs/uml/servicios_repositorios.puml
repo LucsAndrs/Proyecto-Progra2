@@ -33,13 +33,14 @@ package "1. Servicios principales" #FFF0F1 {
         --
         + __init__(session)
         + registrar_vehiculo(patente, contacto)
-        + registrar_entrada()
+        + registrar_entrada(patente, modalidad=None)
         + registrar_salida(patente)
+        + listar_vehiculos_registrados()
         + listar_vehiculos_activos()
         + listar_historial()
         + contratar_mensualidad(patente)
-        + obtener_recaudacion()
-        + generar_reporte_ingresos()
+        + obtener_recaudacion(fecha_inicio=None, fecha_fin=None)
+        + generar_reporte_ingresos(fecha_inicio=None, fecha_fin=None)
     }
 
     class SuscripcionService #FFE3B3 {
@@ -49,7 +50,7 @@ package "1. Servicios principales" #FFF0F1 {
         + pagos : PagoRepository
         --
         + __init__(session)
-        + contratar()
+        + contratar(patente)
     }
 
     EstacionamientoService -right..> SuscripcionService : delega
@@ -63,7 +64,7 @@ package "2. Procesamiento de información" #F3EDF9 {
         + pagos : PagoRepository
         --
         + generar_resumen() : dict
-        + generar_reporte_ingresos()
+        + generar_reporte_ingresos(fecha_inicio=None, fecha_fin=None)
     }
 }
 

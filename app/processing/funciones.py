@@ -13,6 +13,15 @@ def obtener_patentes(vehiculos: list[Vehiculo]) -> list[str]:
     )
 
 
+def preparar_filas_vehiculos(vehiculos: list[Vehiculo]) -> list[tuple[str, str]]:
+    return list(
+        map(
+            lambda vehiculo: (vehiculo.patente, vehiculo.contacto or "Sin contacto"),
+            vehiculos
+        )
+    )
+
+
 # Obtener solamente las estadías que siguen activas.
 def filtrar_estadias_activas(
     estadias: list[Estadia]

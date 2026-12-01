@@ -148,7 +148,13 @@ def test_circuito_mensual_completo_sin_cobros_duplicados(vista, crear_vista, ser
     assert ingresos.contador.get() == "Vehículos dentro: 1"
 
     historial = crear_vista(
-        HistorialView, patente="", modalidad="Todas", estado="Todos", contador=""
+        HistorialView,
+        patente="",
+        modalidad="Todas",
+        estado="Todos",
+        fecha_inicio="",
+        fecha_fin="",
+        contador="",
     )
     historial.actualizar()
     assert list(historial.tabla.filas.values())[0][3:] == ("Mensual", "Activo", "$0")

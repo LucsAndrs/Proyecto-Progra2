@@ -53,11 +53,15 @@ package "3. Operaciones del estacionamiento" #FFF8EC {
         + servicio
         + patente : StringVar
         + contacto : StringVar
+        + tabla : Treeview
+        + contador : StringVar
         --
         + __init__(parent, servicio=None)
         # _crear_interfaz()
+        # _crear_tabla()
         # _registrar()
         # _limpiar()
+        + actualizar()
     }
 
     class IngresosView #FFE3B3 {
@@ -113,10 +117,13 @@ package "4. Mensualidades y consultas" #F0F6FC {
         + patente : StringVar
         + modalidad : StringVar
         + estado : StringVar
+        + fecha_inicio : StringVar
+        + fecha_fin : StringVar
         + tabla : Treeview
         --
         + __init__(parent, servicio=None)
         # _buscar()
+        # _leer_periodo()
         # _limpiar()
         + actualizar()
     }
@@ -143,12 +150,13 @@ package "5. Integración con servicios" #F3EDF9 {
 
     class EstacionamientoService #DFD3F3 {
         + registrar_vehiculo(patente, contacto)
-        + registrar_entrada()
+        + registrar_entrada(patente, modalidad=None)
         + registrar_salida(patente)
+        + listar_vehiculos_registrados()
         + listar_vehiculos_activos()
         + listar_historial()
         + contratar_mensualidad(patente)
-        + obtener_recaudacion()
+        + generar_reporte_ingresos(fecha_inicio=None, fecha_fin=None)
     }
 }
 
@@ -177,13 +185,13 @@ MainWindow "1" *-- "0..1" ReportesView
 
 MainWindow --> "0..1" EstacionamientoService
 
-VehiculosView --> "0..1" EstacionamientoService
-IngresosView --> "0..1" EstacionamientoService
-SalidasView --> "0..1" EstacionamientoService
+VehiculosView --> EstacionamientoService
+IngresosView --> EstacionamientoService
+SalidasView --> EstacionamientoService
 
-SuscripcionesView --> "0..1" EstacionamientoService
-HistorialView --> "0..1" EstacionamientoService
-ReportesView --> "0..1" EstacionamientoService
+SuscripcionesView --> EstacionamientoService
+HistorialView --> EstacionamientoService
+ReportesView --> EstacionamientoService
 
 ' Organización visual
 
